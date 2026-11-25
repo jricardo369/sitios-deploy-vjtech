@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploy de los sitios (puerto 80: /thunder-team, /vj-tech y /app-gastos).
+# Deploy de los sitios (puerto 80: /thunder-team, /vj-tech, /app-gastos y /seg-gastos).
 # Uso: bash deploy.sh
 # Se ejecuta en el EC2, en la raiz de este repo (sitios-deploy-vjtech).
 set -euo pipefail
@@ -104,6 +104,8 @@ check_url "http://127.0.0.1/vj-tech/terminos.html" || FALLO=1
 check_url "http://127.0.0.1/app-gastos/" || FALLO=1
 # Ruta del router Angular (SPA fallback -> index.html)
 check_url "http://127.0.0.1/app-gastos/login" || FALLO=1
+check_url "http://127.0.0.1/seg-gastos/api/v1/docs" || FALLO=1
+check_url "http://127.0.0.1/seg-gastos/swagger-ui.html" || FALLO=1
 if [ "$FALLO" -ne 0 ]; then
   echo "== Diagnostico del fallo =="
   docker compose ps || true
@@ -113,4 +115,4 @@ if [ "$FALLO" -ne 0 ]; then
   docker compose logs --tail=20 thunder vjtech gastos || true
   exit 1
 fi
-echo "OK deploy: /thunder-team, /vj-tech y /app-gastos en puerto 80"
+echo "OK deploy: /thunder-team, /vj-tech, /app-gastos y /seg-gastos en puerto 80"

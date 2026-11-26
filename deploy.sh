@@ -86,7 +86,7 @@ docker compose ps
 check_url() {
   local url="$1" i code
   for i in $(seq 1 20); do
-    code="$(curl -sS -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || echo 000)"
+    code="$(curl -L -sS -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || echo 000)"
     if [ "$code" = "200" ]; then
       echo "$url -> $code"
       return 0

@@ -64,24 +64,19 @@ echo "== 2. Build de imagenes =="
 # Docker daemon debe arrancar solo tras reboot del EC2,
 # si no el --restart unless-stopped no sirve de nada.
 sudo systemctl enable --now docker 2>/dev/null || true
-echo "-- Espacio antes de limpiar --"
+echo "-- Espacio antes del build --"
 df -h / | tail -1
-# Limpieza ANTES del build: imagenes sin usar, cache y volumenes huerfanos
-# (lo que causaba 'no space left on device').
-# No toca contenedores corriendo (el backend Java en 8080 sigue intacto).
-docker image prune -af || true
-docker builder prune -af || true
-docker volume prune -f || true
-echo "-- Espacio tras limpiar --"
-df -h / | tail -1
-docker compose up -d --build --force-recreate
+docker image prune -f || true
+docker compose up -d --build
 
 echo "== 3. Retirar despliegue viejo del puerto 8081 =="
 docker rm -f thunders 2>/dev/null || true
 docker rmi -f thunders:latest 2>/dev/null || true
 
 echo "== 4. Limpieza y verificacion =="
-docker image prune -f || true
+docker image prune -af || true
+docker builder prune -f --filter "until=24h" || true
+docker container prune -f || true
 docker compose ps
 check_url() {
   local url="$1" i code

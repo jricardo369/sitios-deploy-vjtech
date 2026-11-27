@@ -9,6 +9,7 @@ DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DEPLOY_DIR"
 
 BRANCH="master"
+SERVICE="${1:-}"
 THUNDER_DIR="sitio-team-thunder"
 THUNDER_REPO="https://github.com/jricardo369/sitio-team-thunder.git"
 VJTECH_DIR="landing-page-vjtech"
@@ -67,7 +68,18 @@ sudo systemctl enable --now docker 2>/dev/null || true
 echo "-- Espacio antes del build --"
 df -h / | tail -1
 docker image prune -f || true
-docker compose up -d --build
+AVAIL_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
+if [ "$AVAIL_KB" -lt 1000000 ]; then
+  echo "Menos de 1 GB libre en /; aborto antes del build"
+  exit 1
+fi
+export DOCKER_BUILDKIT=1 COMPOSE_DOCKER_CLI_BUILD=1
+if [ -n "$SERVICE" ]; then
+  echo "-- Build solo de $SERVICE --"
+  docker compose up -d --build "$SERVICE"
+else
+  docker compose up -d --build
+fi
 
 echo "== 3. Retirar despliegue viejo del puerto 8081 =="
 docker rm -f thunders 2>/dev/null || true
@@ -76,6 +88,7 @@ docker rmi -f thunders:latest 2>/dev/null || true
 echo "== 4. Limpieza y verificacion =="
 docker image prune -af || true
 docker builder prune -f --filter "until=24h" || true
+docker buildx prune -f --filter "until=24h" || true
 docker container prune -f || true
 docker compose ps
 check_url() {

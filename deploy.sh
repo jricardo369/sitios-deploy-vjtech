@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Deploy de los sitios (puerto 80: /thunder-team, /vj-tech, /app-gastos y /seg-gastos).
-# Uso: bash deploy.sh
+# Deploy de los sitios (puerto 80: /vj-tech, subrutas team-thunder e invitacion-vjtech, /app-gastos y /seg-gastos).
+# Uso: bash deploy.sh [servicio]
 # Se ejecuta en el EC2, en la raiz de este repo (sitios-deploy-vjtech).
 set -euo pipefail
 
@@ -10,8 +10,6 @@ cd "$DEPLOY_DIR"
 
 BRANCH="master"
 SERVICE="${1:-}"
-THUNDER_DIR="sitio-team-thunder"
-THUNDER_REPO="https://github.com/jricardo369/sitio-team-thunder.git"
 VJTECH_DIR="landing-page-vjtech"
 VJTECH_REPO="https://github.com/jricardo369/landing-page-vjtech.git"
 GASTOS_DIR="app-gastos-web"
@@ -57,7 +55,6 @@ else
 fi
 
 echo "== 1. Actualizar repos de los sitios =="
-sync_repo "$THUNDER_DIR" "$THUNDER_REPO"
 sync_repo "$VJTECH_DIR" "$VJTECH_REPO"
 sync_repo "$GASTOS_DIR" "$GASTOS_REPO"
 
@@ -81,9 +78,9 @@ else
   docker compose up -d --build
 fi
 
-echo "== 3. Retirar despliegue viejo del puerto 8081 =="
-docker rm -f thunders 2>/dev/null || true
-docker rmi -f thunders:latest 2>/dev/null || true
+echo "== 3. Retirar despliegue viejo ==" 
+docker rm -f thunders sitios-thunder-1 sitios_vjtech_1 2>/dev/null || true
+docker rmi -f thunders:latest sitios-thunder:latest 2>/dev/null || true
 
 echo "== 4. Limpieza y verificacion =="
 docker image prune -af || true
@@ -105,10 +102,12 @@ check_url() {
   return 1
 }
 FALLO=0
-check_url "http://127.0.0.1/thunder-team/healthz" || FALLO=1
-check_url "http://127.0.0.1/thunder-team/" || FALLO=1
+check_url "http://127.0.0.1/sitio-vjtech/" || FALLO=1
+check_url "http://127.0.0.1/sitio-vjtech/terminos.html" || FALLO=1
+check_url "http://127.0.0.1/sitio-vjtech/team-thunder/" || FALLO=1
+check_url "http://127.0.0.1/sitio-vjtech/invitacion-vjtech/" || FALLO=1
 check_url "http://127.0.0.1/vj-tech/" || FALLO=1
-check_url "http://127.0.0.1/vj-tech/terminos.html" || FALLO=1
+check_url "http://127.0.0.1/thunder-team/" || FALLO=1
 check_url "http://127.0.0.1/app-gastos/" || FALLO=1
 # Ruta del router Angular (SPA fallback -> index.html)
 check_url "http://127.0.0.1/app-gastos/login" || FALLO=1
@@ -120,7 +119,7 @@ if [ "$FALLO" -ne 0 ]; then
   echo "--- logs proxy ---"
   docker compose logs --tail=60 proxy || true
   echo "--- logs apps ---"
-  docker compose logs --tail=20 thunder vjtech gastos || true
+  docker compose logs --tail=20 vjtech gastos || true
   exit 1
 fi
-echo "OK deploy: /thunder-team, /vj-tech, /app-gastos y /seg-gastos en puerto 80"
+echo "OK deploy: /sitio-vjtech (+team-thunder, invitacion-vjtech), /app-gastos y /seg-gastos en puerto 80"

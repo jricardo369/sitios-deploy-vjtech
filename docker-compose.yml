@@ -1,24 +1,14 @@
 name: sitios
 
-# Tres sitios detras de un reverse proxy en el puerto 80:
-#   http://<EC2>/thunder-team/  -> servicio thunder (repo sitio-team-thunder)
-#   http://<EC2>/vj-tech/       -> servicio vjtech  (repo landing-page-vjtech)
-#   http://<EC2>/app-gastos/    -> servicio gastos  (repo app-gastos-web, SPA Angular)
+# Sitios detras de un reverse proxy en el puerto 80:
+#   http://<EC2>/sitio-vjtech/              -> landing VJTech (repo landing-page-vjtech)
+#   http://<EC2>/sitio-vjtech/team-thunder/ -> sitio Team Thunder (subcarpeta en landing-page-vjtech)
+#   http://<EC2>/sitio-vjtech/invitacion-vjtech/ -> invitaciones (subcarpeta en landing-page-vjtech)
+#   http://<EC2>/app-gastos/                -> servicio gastos  (repo app-gastos-web, SPA Angular)
 # Los servicios solo exponen el puerto 80 en la red interna de docker;
 # unicamente el proxy publica el 80 del host.
 
 services:
-  thunder:
-    build: ./sitio-team-thunder
-    restart: unless-stopped
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    expose:
-      - "80"
-
   vjtech:
     build: ./landing-page-vjtech
     restart: unless-stopped
@@ -56,6 +46,5 @@ services:
     volumes:
       - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - thunder
       - vjtech
       - gastos

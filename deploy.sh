@@ -64,7 +64,12 @@ echo "== 2. Build de imagenes =="
 sudo systemctl enable --now docker 2>/dev/null || true
 echo "-- Espacio antes del build --"
 df -h / | tail -1
-docker image prune -f || true
+docker container prune -f || true
+docker image prune -af || true
+docker builder prune -af || true
+docker buildx prune -af || true
+sudo apt-get clean || true
+df -h / | tail -1
 AVAIL_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
 if [ "$AVAIL_KB" -lt 1000000 ]; then
   echo "Menos de 1 GB libre en /; aborto antes del build"
